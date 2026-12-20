@@ -17,6 +17,10 @@ humans and the assistant can read this file as a compressed history of decisions
 
 ---
 
+## forecast toolbar folds range into a menu on phones
+- **What:** extended `choice-menu.ts` with `initSegmentMenu()` and added two progressive fold levels (`fold-4` Range menu, `fold-5` Presentation menu) to the Forecast toolbar while removing the forced 2-row phone grid, keeping all desktop controls direct and keeping controls aligned at uniform height across phone widths.
+- **Why:** the phone Forecast toolbar forced two half-empty rows (~92 px) for a strip of tiny toggles; folding the 5-option range into a compact choice menu (and presentation only at the narrowest widths) fits the toolbar on a single ~48–54 px row while keeping presentation switches one tap away.
+
 ## forecast detail-sheet resize handle no longer sticks highlighted
 - **What:** kept `button.fc-detail-resize-handle` background transparent across hover/active/focus states, toggled `.dragging` on the handle during pointer drags so only the grabber pill highlights while dragging (and on `@media (hover: hover)` or keyboard focus), and gated `.fc-splitter:hover` under `@media (hover: hover)` too.
 - **Why:** global `button:hover:not(:disabled)` beat `.fc-detail-resize-handle` in specificity, so mobile sticky hover painted the whole resize bar with a light rounded button fill after dragging; both Forecast dividers now highlight only their grabber pill and never stick on touch.

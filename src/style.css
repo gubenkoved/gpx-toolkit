@@ -4150,9 +4150,10 @@ body.ridemap-open {
   padding: 14px 16px 12px;
 }
 .fc-option-row {
+  --fc-tap: calc(var(--tap-min) + var(--ctrl-pad-y-sm));
+  --fc-seg: var(--fc-tap);
+  --fc-pad: var(--ctrl-pad-x-sm);
   display: flex;
-  /* Never wider than the panel: between the phone grid and a roomy desktop (a tablet,
-     a narrow window) the actions drop to a second line instead of scrolling the page. */
   flex-wrap: wrap;
   align-items: flex-end;
   gap: 12px 18px;
@@ -4183,8 +4184,8 @@ body.ridemap-open {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: var(--fc-tap);
+  height: var(--fc-tap);
   padding: 0;
 }
 /* The legend fold is one of the cluster: same square chrome and glyph weight as
@@ -4238,13 +4239,29 @@ body.ridemap-open {
   min-width: 42px;
   padding-inline: 9px;
 }
-/* Two-character day counts need less than the shared minimum — it keeps the row
-   (When · Range · Presentation · actions) on one line at a laptop's width. Desktop
-   only: as an id rule it would beat the phone's tighter `min-width: 0`. */
-@media (min-width: 761px) {
-  #forecastRange button {
-    min-width: 36px;
-  }
+#forecastRange button {
+  min-width: var(--fc-seg);
+}
+.fc-option-row .choice-select {
+  display: none;
+}
+.fc-option-row .choice-select > button.menubtn {
+  min-width: 0;
+  height: var(--tap-min);
+  padding-inline: var(--fc-pad);
+  gap: var(--ctrl-gap);
+  border-radius: var(--ctrl-radius);
+  font-weight: 500;
+}
+/* Reserve both digits so a change of range cannot move the adjacent buttons. */
+#forecastRangeSelectChoice > span {
+  min-width: 3ch;
+  font-variant-numeric: tabular-nums;
+}
+#forecastPresentationSelectChoice svg {
+  display: block;
+  width: 18px;
+  height: 18px;
 }
 /* A settled past day hides refresh; the cluster's inline-flex must not undo that. */
 .fc-option-actions button[hidden] {
@@ -4253,7 +4270,9 @@ body.ridemap-open {
 /* Folding (fold.ts autoFold, mildest first) — labels give way before the row wraps:
    1 · the "Updated …" age (the refresh button's tooltip still has it);
    2 · Presentation shows its icons only (named in title / aria-label);
-   3 · "Past day" becomes its calendar glyph (a picked day keeps its short date). */
+   3 · "Past day" becomes its calendar glyph (a picked day keeps its short date);
+   4 · Range becomes the selected day count and a menu;
+   5 · only if necessary, Presentation becomes the selected icon and a menu. */
 .fc-option-row.fold-1 .fc-fetched-at {
   display: none;
 }
@@ -4267,8 +4286,8 @@ body.ridemap-open {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 36px;
-  padding-inline: 9px;
+  min-width: var(--fc-seg);
+  padding-inline: 0;
 }
 .fc-option-row.fold-2 #forecastPresentation button span {
   display: none;
@@ -4282,6 +4301,14 @@ body.ridemap-open {
 .fc-option-row.fold-3 #forecastWhen .fc-when-date:not(.active) {
   gap: 0;
 }
+.fc-option-row.fold-4 #forecastRange,
+.fc-option-row.fold-5 #forecastPresentation {
+  display: none;
+}
+.fc-option-row.fold-4 #forecastRange + .choice-select,
+.fc-option-row.fold-5 #forecastPresentation + .choice-select {
+  display: inline-flex;
+}
 /* When: "Now" or a past day — the day button names the picked day (short on a
    phone) and opens the calendar; its glyph sits beside the label. */
 #forecastWhen .fc-when-date {
@@ -4292,14 +4319,6 @@ body.ridemap-open {
 }
 #forecastWhen .fc-when-short {
   display: none;
-}
-@media (max-width: 560px) {
-  #forecastWhen .fc-when-day {
-    display: none;
-  }
-  #forecastWhen .fc-when-short {
-    display: inline;
-  }
 }
 .fc-settings {
   z-index: 1010;
@@ -5394,72 +5413,29 @@ button.fc-model-reveal[aria-pressed="true"] {
   .fc-options {
     padding: 8px;
   }
-  /* A phone can't hold When · Range · Presentation · actions on one line (~450px of
-     controls in ~380): two balanced rows instead — When with the actions, then the
-     range with the presentation — so nothing ever scrolls the page sideways. */
   .fc-option-row {
-    display: grid;
-    grid-template-columns: auto auto;
-    grid-template-areas:
-      "when actions"
-      "range pres";
-    justify-content: space-between;
+    --fc-seg: calc(var(--fc-tap) - 2 * var(--ctrl-border));
+    --fc-pad: var(--ctrl-pad-y);
     align-items: center;
-    gap: 6px 5px;
-  }
-  .fc-option-row > .fc-option-group:has(#forecastWhen) {
-    grid-area: when;
-  }
-  .fc-option-row > .fc-option-group:has(#forecastRange) {
-    grid-area: range;
-  }
-  .fc-option-row > .fc-option-group:has(#forecastPresentation) {
-    grid-area: pres;
-    justify-self: end;
-  }
-  .fc-option-row > .fc-option-actions {
-    grid-area: actions;
-    justify-self: end;
-    margin-left: 0;
+    gap: var(--ctrl-pad-y);
   }
   .fc-option-row .fc-option-group > b {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-  .fc-option-row .fc-option-group .seg button {
-    min-width: 0;
-    height: 32px;
-    padding: 0 5px;
-    font-size: 11px;
-  }
-  #forecastPresentation .mi {
-    display: block;
-    flex: none;
-    width: 18px;
-    height: 18px;
-  }
-  #forecastPresentation button {
-    width: 29px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-  }
-  #forecastPresentation button span {
     display: none;
+  }
+  .fc-option-row .seg button,
+  .fc-option-row .choice-select > button.menubtn {
+    font-size: var(--ctrl-font-sm);
+  }
+  .fc-option-row .seg button {
+    min-width: var(--fc-seg);
+    height: var(--fc-seg);
+    padding: 0 var(--fc-pad);
   }
   .fc-option-actions {
-    gap: 5px;
+    gap: var(--ctrl-pad-y-sm);
   }
-  .fc-fetched-prefix {
-    display: none;
-  }
-  .fc-option-actions button {
-    width: 30px;
-    height: 32px;
+  .fc-option-row .choice-select > button.menubtn {
+    height: var(--fc-tap);
   }
   .fc-table-controls {
     gap: 6px;
@@ -5609,16 +5585,14 @@ button.fc-model-reveal[aria-pressed="true"] {
   }
 }
 
-@media (max-width: 360px) {
-  .fc-option-row .fc-option-group .seg button {
-    padding-inline: 3px;
-    font-size: 10px;
+@media (max-width: 405px) {
+  .fc-options {
+    padding: var(--ctrl-pad-y);
   }
-  #forecastPresentation button {
-    width: 27px;
-  }
-  .fc-option-actions button {
-    width: 28px;
+  .fc-option-row {
+    --fc-tap: calc(var(--tap-min) + 2 * var(--ctrl-border));
+    --fc-pad: var(--ctrl-pad-y-sm);
+    gap: var(--ctrl-pad-y-sm);
   }
 }
 
@@ -10656,11 +10630,6 @@ body.sb-rail .sb-toggle .mi {
     grid-column: 3;
     grid-row: 1;
     margin-bottom: 10px;
-  }
-  /* In the narrower pane the toolbar wraps (Presentation under Range) rather than clipping. */
-  #forecastView:not(.hidden):not(:has(.fc-top.collapsed)) .fc-option-row {
-    flex-wrap: wrap;
-    row-gap: 10px;
   }
   #forecastView:not(.hidden):not(:has(.fc-top.collapsed)) .fc-comparison {
     grid-column: 3;

@@ -1,6 +1,7 @@
 /** Map/search-driven live forecast comparison view. */
 
 import L from "leaflet";
+import { type ChoiceMenu, initSegmentMenu } from "./choice-menu";
 import { closeDatePicker, openDatePicker } from "./datepicker";
 import { autoFold, refold } from "./fold";
 import {
@@ -102,6 +103,8 @@ let mountToken = 0;
 let selectionToken = 0;
 let routePoint: RoutePoint | null = null;
 let wired = false;
+let rangeMenu: ChoiceMenu | undefined;
+let presentationMenu: ChoiceMenu | undefined;
 let loadToken = 0;
 let locateToken = 0;
 let loadAbort: AbortController | null = null;
@@ -196,12 +199,15 @@ function rawPoint(lat: number, lon: number, label?: string): ForecastPoint {
 }
 
 export function initForecastView(d: ForecastViewDeps): void {
-  // Labels fold before the toolbar wraps: "Updated …", then Presentation → icons,
-  // then "Past day" → its calendar (style.css `.fc-option-row.fold-*`).
-  autoFold(document.querySelector<HTMLElement>(".fc-option-row"), 3);
   deps = d;
   if (wired) return;
   wired = true;
+  const range = $("forecastRange");
+  const views = $("forecastPresentation");
+  if (range) rangeMenu = initSegmentMenu(range);
+  if (views) presentationMenu = initSegmentMenu(views);
+  // Fold labels first, then Range, then Presentation (style.css .fc-option-row).
+  autoFold(document.querySelector<HTMLElement>(".fc-option-row"), 5);
   const root = $("forecastView");
   root?.addEventListener("click", onClick);
   root?.addEventListener("change", onChange);
@@ -320,6 +326,8 @@ export async function mountForecastView(): Promise<void> {
 
 export function leaveForecastView(): void {
   fx.set(null);
+  rangeMenu?.close();
+  presentationMenu?.close();
   closeDatePicker();
   mounted = false;
   ready = false;
@@ -918,8 +926,11 @@ function renderToolbar(): void {
   $("forecastRenameForm")?.toggleAttribute("hidden", !renameMode);
   $("forecastRename")?.toggleAttribute("hidden", !favorite || !!renameMode);
   document.querySelectorAll<HTMLButtonElement>("#forecastRange button").forEach((button) => {
-    button.classList.toggle("active", Number(button.dataset.days) === days);
+    const active = Number(button.dataset.days) === days;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-pressed", String(active));
   });
+  rangeMenu?.sync();
   renderWhen();
 }
 
@@ -1036,6 +1047,7 @@ function renderDisplayOptions(): void {
         button.dataset.presentation === presentation ? "true" : "false",
       );
     });
+  presentationMenu?.sync();
   const enabled = new Set(metrics);
   document
     .querySelectorAll<HTMLInputElement>("#forecastMetricList input[data-forecast-metric]")
@@ -2662,6 +2674,7 @@ function onClick(event: MouseEvent): void {
     days = Number(button.dataset.days) as typeof days;
     clearChartSelection();
     void store?.setPrefs({ days });
+    renderToolbar();
     void refreshForecast(false);
     return;
   }

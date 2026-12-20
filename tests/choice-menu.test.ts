@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { type ChoiceMenu, initChoiceMenu } from "../src/choice-menu";
+import { type ChoiceMenu, initChoiceMenu, initSegmentMenu } from "../src/choice-menu";
 
 const menus: ChoiceMenu[] = [];
 afterEach(() => {
@@ -118,5 +118,78 @@ describe("styled choice menus", () => {
     second.trigger.click();
     window.dispatchEvent(new Event("resize"));
     expect(second.menu.hidden).toBe(true);
+  });
+
+  it("mirrors a segmented control into a compact menu using button labels, icons and clicks", () => {
+    document.body.innerHTML = `<span class="seg" id="forecastRange" aria-label="Forecast range">
+      <button type="button" data-days="1" aria-label="1 day">1d</button>
+      <button type="button" data-days="3" aria-label="3 days" class="active">3d</button>
+      <button type="button" data-days="10" aria-label="10 days">10d</button>
+    </span>
+    <span class="seg" id="forecastPresentation" aria-label="Forecast presentation">
+      <button type="button" class="active" aria-label="Combined"><svg data-icon="combined"></svg><span>Combined</span></button>
+      <button type="button" aria-label="Table"><svg data-icon="table"></svg><span>Table</span></button>
+    </span>`;
+    const rangeGroup = document.getElementById("forecastRange")!;
+    const rangeButtons = [...rangeGroup.querySelectorAll("button")];
+    const rangeClicks: string[] = [];
+    for (const button of rangeButtons) {
+      button.addEventListener("click", () => {
+        rangeClicks.push(button.dataset.days!);
+        for (const other of rangeButtons) other.classList.toggle("active", other === button);
+        rangeMenu.sync();
+      });
+    }
+    const rangeMenu = initSegmentMenu(rangeGroup);
+    menus.push(rangeMenu);
+    const rangeTrigger = document.getElementById(
+      "forecastRangeSelectChoice",
+    ) as HTMLButtonElement;
+    const rangePopup = document.getElementById("forecastRangeSelectMenu")!;
+    expect(rangeTrigger.textContent).toBe("3d");
+    expect(rangeTrigger.getAttribute("aria-label")).toBe("Forecast range: 3 days");
+    rangeTrigger.click();
+    expect(
+      [...rangePopup.querySelectorAll("button")].map((row) => row.textContent?.trim()),
+    ).toEqual(["1 day", "3 days", "10 days"]);
+    rangePopup.querySelectorAll<HTMLButtonElement>("button")[2].click();
+    expect(rangeClicks).toEqual(["10"]);
+    expect(rangeTrigger.textContent).toBe("10d");
+    expect(rangeTrigger.getAttribute("aria-label")).toBe("Forecast range: 10 days");
+
+    // External selection changes sync back to the compact trigger.
+    for (const button of rangeButtons)
+      button.classList.toggle("active", button.dataset.days === "1");
+    rangeMenu.sync();
+    expect(rangeTrigger.textContent).toBe("1d");
+    expect(rangeTrigger.getAttribute("aria-label")).toBe("Forecast range: 1 day");
+
+    // Icon-bearing segments clone the active glyph into the trigger while keeping text rows.
+    const presGroup = document.getElementById("forecastPresentation")!;
+    const presButtons = [...presGroup.querySelectorAll("button")];
+    for (const button of presButtons) {
+      button.addEventListener("click", () => {
+        for (const other of presButtons) other.classList.toggle("active", other === button);
+        presMenu.sync();
+      });
+    }
+    const presMenu = initSegmentMenu(presGroup);
+    menus.push(presMenu);
+    const presTrigger = document.getElementById(
+      "forecastPresentationSelectChoice",
+    ) as HTMLButtonElement;
+    const presPopup = document.getElementById("forecastPresentationSelectMenu")!;
+    expect(presTrigger.querySelector("svg")?.getAttribute("data-icon")).toBe("combined");
+    expect(presTrigger.getAttribute("aria-label")).toBe("Forecast presentation: Combined");
+    presTrigger.click();
+    expect(
+      [...presPopup.querySelectorAll("button")].map((row) => row.textContent?.trim()),
+    ).toEqual(["Combined", "Table"]);
+    presPopup.querySelectorAll<HTMLButtonElement>("button")[1].click();
+    expect(presTrigger.querySelector("svg")?.getAttribute("data-icon")).toBe("table");
+    expect(presTrigger.getAttribute("aria-label")).toBe("Forecast presentation: Table");
+    presTrigger.click();
+    presMenu.close();
+    expect(presPopup.hidden).toBe(true);
   });
 });

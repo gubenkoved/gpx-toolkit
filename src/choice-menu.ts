@@ -12,7 +12,44 @@ export interface ChoiceMenu {
 
 let closeActive: (() => void) | null = null;
 
-export function initChoiceMenu(select: HTMLSelectElement): ChoiceMenu {
+/** A compact alternative to a static segmented control. Keep the buttons as the
+ * source of labels, selection and actions, even when only the menu fits. */
+export function initSegmentMenu(group: HTMLElement): ChoiceMenu {
+  const buttons = [...group.querySelectorAll("button")];
+  const select = document.createElement("select");
+  select.id = `${group.id}Select`;
+  select.setAttribute("aria-label", group.getAttribute("aria-label") || group.id);
+  buttons.forEach((button, index) => {
+    const active = button.classList.contains("active");
+    select.add(
+      new Option(
+        button.getAttribute("aria-label") || button.textContent || "",
+        String(index),
+        active,
+        active,
+      ),
+    );
+  });
+  group.after(select);
+  select.addEventListener("change", () => buttons[select.selectedIndex]?.click());
+  const menu = initChoiceMenu(select, () => {
+    const button = buttons[select.selectedIndex];
+    return button?.querySelector("svg")?.cloneNode(true) ?? button?.textContent ?? "";
+  });
+  function sync(): void {
+    const index = buttons.findIndex((button) => button.classList.contains("active"));
+    if (index < 0) return;
+    if (index !== select.selectedIndex) select.value = String(index);
+    menu.sync();
+  }
+  sync();
+  return { sync, close: menu.close };
+}
+
+export function initChoiceMenu(
+  select: HTMLSelectElement,
+  triggerContent?: () => Node | string,
+): ChoiceMenu {
   const wrapper = document.createElement("span");
   wrapper.className = "split choice-select";
   const trigger = document.createElement("button");
@@ -108,7 +145,7 @@ export function initChoiceMenu(select: HTMLSelectElement): ChoiceMenu {
 
   function sync(): void {
     const text = select.selectedOptions[0]?.label ?? "";
-    value.textContent = text;
+    value.replaceChildren(triggerContent?.() ?? text);
     trigger.setAttribute(
       "aria-label",
       `${select.getAttribute("aria-label") || select.id}: ${text}`,
