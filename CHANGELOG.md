@@ -17,6 +17,10 @@ humans and the assistant can read this file as a compressed history of decisions
 
 ---
 
+## forecast detail-sheet resize handle no longer sticks highlighted
+- **What:** kept `button.fc-detail-resize-handle` background transparent across hover/active/focus states, toggled `.dragging` on the handle during pointer drags so only the grabber pill highlights while dragging (and on `@media (hover: hover)` or keyboard focus), and gated `.fc-splitter:hover` under `@media (hover: hover)` too.
+- **Why:** global `button:hover:not(:disabled)` beat `.fc-detail-resize-handle` in specificity, so mobile sticky hover painted the whole resize bar with a light rounded button fill after dragging; both Forecast dividers now highlight only their grabber pill and never stick on touch.
+
 ## ride-map route colours keep their range when one point spikes
 - **What:** Speed / Elevation route colouring scales to the middle 90% of the distance (stops left out and drawn grey; outliers clamp to the end colour), uses an evenly spaced blue→red ramp instead of an HSL sweep, and shows a legend (≤low · ramp · ≥high + unit) beside the picker.
 - **Why:** a single GPS speed spike (and the 0 km/h stops) stretched the min–max scale so most of a ride rendered one shade of green; without a legend the colours couldn't be read as numbers anyway.

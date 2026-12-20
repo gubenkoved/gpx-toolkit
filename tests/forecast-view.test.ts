@@ -228,10 +228,18 @@ describe("forecast presentation view", () => {
     vi.spyOn(sheet, "getBoundingClientRect").mockReturnValue({ height: 300 } as DOMRect);
     const handle = document.getElementById("forecastCompareDetailResize")!;
     handle.dispatchEvent(pointer("pointerdown", 0, 250));
+    expect(handle.classList.contains("dragging")).toBe(true);
     handle.dispatchEvent(pointer("pointermove", 0, 150));
     handle.dispatchEvent(pointer("pointerup", 0, 150));
+    expect(handle.classList.contains("dragging")).toBe(false);
     expect(sheet.style.height).toBe("400px");
     expect(store.prefs().compareDetailHeightPx).toBe(400);
+    handle.dispatchEvent(pointer("pointerdown", 0, 150));
+    expect(handle.classList.contains("dragging")).toBe(true);
+    handle.dispatchEvent(pointer("pointermove", 0, 100));
+    handle.dispatchEvent(pointer("pointercancel", 0, 100));
+    expect(handle.classList.contains("dragging")).toBe(false);
+    expect(sheet.style.height).toBe("400px");
     Object.defineProperty(window, "innerHeight", { configurable: true, value: 300 });
     window.dispatchEvent(new Event("resize"));
     expect(sheet.style.height).toBe("255px");

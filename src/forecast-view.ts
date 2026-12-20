@@ -163,6 +163,7 @@ let detailResize: {
   startY: number;
   startHeight: number;
   originalHeight: number | null;
+  handle: HTMLElement;
 } | null = null;
 
 const TOUCH_TAP_SLOP = 8;
@@ -254,6 +255,7 @@ export function initForecastView(d: ForecastViewDeps): void {
   detailSheet?.addEventListener("pointermove", onDetailResizeMove);
   detailSheet?.addEventListener("pointerup", onDetailResizeEnd);
   detailSheet?.addEventListener("pointercancel", onDetailResizeEnd);
+  detailSheet?.addEventListener("lostpointercapture", onDetailResizeEnd);
   detailSheet?.addEventListener("keydown", onDetailResizeKeydown);
   window.addEventListener("resize", applyDetailHeight);
   window.addEventListener("resize", clampSplit);
@@ -1772,7 +1774,9 @@ function onDetailResizeStart(event: PointerEvent): void {
     startY: event.clientY,
     startHeight: sheet.getBoundingClientRect().height,
     originalHeight: compareDetailHeightPx,
+    handle,
   };
+  handle.classList.add("dragging");
   handle.setPointerCapture(event.pointerId);
   event.preventDefault();
 }
@@ -1787,6 +1791,7 @@ function onDetailResizeMove(event: PointerEvent): void {
 
 function onDetailResizeEnd(event: PointerEvent): void {
   if (!detailResize || detailResize.pointerId !== event.pointerId) return;
+  detailResize.handle.classList.remove("dragging");
   if (event.type === "pointercancel") {
     compareDetailHeightPx = detailResize.originalHeight;
     applyDetailHeight();
@@ -1833,6 +1838,7 @@ function renderCompareDetailSheet(): void {
     !focusedLane ||
     !compared.length
   ) {
+    detailResize?.handle.classList.remove("dragging");
     detailResize = null;
     sheet?.classList.add("hidden");
     if (sheet) sheet.innerHTML = "";
