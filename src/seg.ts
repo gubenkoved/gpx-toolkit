@@ -54,7 +54,10 @@ function place(seg: HTMLElement, animate: boolean): void {
     !wasOff &&
     thumb.style.width === width &&
     thumb.style.height === height &&
-    thumb.style.transform === transform
+    // CSSOM may omit the zero vertical offset when serializing translate().
+    (thumb.style.transform === transform ||
+      (active.offsetTop === 0 &&
+        thumb.style.transform === `translate(${active.offsetLeft}px)`))
   )
     return;
   thumb.classList.toggle(

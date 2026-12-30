@@ -11,7 +11,7 @@ describe("toolbar folding", () => {
   } {
     const el = document.createElement("div");
     const button = document.createElement("button");
-    button.style.transition = "color 0.12s ease";
+    button.style.transition = "color 0.12s linear";
     el.append(button);
     document.body.append(el);
     const level = (): number =>
@@ -40,7 +40,7 @@ describe("toolbar folding", () => {
       { level: 0, transition: "none" },
       { level: 0, transition: "none" },
     ]);
-    expect(button.style.transition).toBe("color 0.12s ease");
+    expect(button.style.transition).toBe("color 0.12s linear");
   });
 
   it("commits the mildest fitting fold before restoring transitions", () => {
@@ -48,6 +48,6 @@ describe("toolbar folding", () => {
     autoFold(el, 2);
     expect(el.className).toBe("fold-1");
     expect(commits).toEqual([{ level: 1, transition: "none" }]);
-    expect(button.style.transition).toBe("color 0.12s ease");
+    expect(button.style.transition).toBe("color 0.12s linear");
   });
 });

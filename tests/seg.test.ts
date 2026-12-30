@@ -4,10 +4,17 @@ import { initSegSliding } from "../src/seg";
 let resize: ResizeObserverCallback;
 const observe = vi.fn();
 const unobserve = vi.fn();
-const resizeObserver = vi.fn((callback: ResizeObserverCallback) => {
-  resize = callback;
-  return { observe, unobserve, disconnect: vi.fn() };
-});
+let observerCount = 0;
+class MockResizeObserver {
+  observe = observe;
+  unobserve = unobserve;
+  disconnect = vi.fn();
+
+  constructor(callback: ResizeObserverCallback) {
+    observerCount++;
+    resize = callback;
+  }
+}
 
 // MutationObserver delivery and the mutations it creates both settle here.
 const settle = async (): Promise<void> => {
@@ -16,7 +23,7 @@ const settle = async (): Promise<void> => {
 };
 
 beforeAll(() => {
-  vi.stubGlobal("ResizeObserver", resizeObserver);
+  vi.stubGlobal("ResizeObserver", MockResizeObserver);
   initSegSliding();
 });
 
@@ -69,7 +76,7 @@ describe("segmented control motion", () => {
   it("places a new thumb immediately and initializes only once", async () => {
     const { seg, thumb, buttons } = await control();
     initSegSliding();
-    expect(resizeObserver).toHaveBeenCalledTimes(1);
+    expect(observerCount).toBe(1);
     expect(seg.querySelectorAll(".seg-thumb")).toHaveLength(1);
     expect(thumb.classList.contains("no-anim")).toBe(true);
     expect(thumb.style.width).toBe("90px");
@@ -83,7 +90,7 @@ describe("segmented control motion", () => {
     buttons[1].classList.add("active");
     await settle();
     expect(thumb.classList.contains("no-anim")).toBe(false);
-    expect(thumb.style.transform).toBe("translate(90px, 0px)");
+    expect(thumb.style.transform).toMatch(/^translate\(90px(?:, 0px)?\)$/);
     expect(thumb.style.width).toBe("70px");
     // A resize delivery with the same target geometry must not cancel the slide.
     resized(seg, ...buttons);

@@ -17,6 +17,10 @@ humans and the assistant can read this file as a compressed history of decisions
 
 ---
 
+## refresh build and test dependencies
+- **What:** upgraded Vite, Vitest, jsdom, Sharp and the DynamoDB client. Kept thumb motion stable when CSS omits the zero vertical offset. Updated the observer mock, transition fixture and asynchronous cache error check.
+- **Why:** pick up security fixes and keep the tests reliable with the new DOM and test runner.
+
 ## forecast toolbar folds range into a menu on phones
 - **What:** extended `choice-menu.ts` with `initSegmentMenu()` and added two progressive fold levels (`fold-4` Range menu, `fold-5` Presentation menu) to the Forecast toolbar while removing the forced 2-row phone grid, keeping all desktop controls direct and keeping controls aligned at uniform height across phone widths.
 - **Why:** the phone Forecast toolbar forced two half-empty rows (~92 px) for a strip of tiny toggles; folding the 5-option range into a compact choice menu (and presentation only at the narrowest widths) fits the toolbar on a single ~48–54 px row while keeping presentation switches one tap away.

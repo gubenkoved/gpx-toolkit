@@ -86,7 +86,7 @@ describe("wind resolution is robust to cache-write failure", () => {
     expect(w.noData).toBeFalsy(); // wind STILL resolved despite the cache failing
     expect(w.pctTailwind).toBe(1);
     // The user got an actionable, detailed warning (not a bare "failed").
-    expect(errors.length).toBeGreaterThan(0);
+    await vi.waitFor(() => expect(errors.length).toBeGreaterThan(0));
     expect(errors[0]).toContain("NotFoundError");
   });
 });
